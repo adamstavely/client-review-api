@@ -14,13 +14,13 @@ export class MailerService {
   });
 
   async sendReminder(to: string, reviewId: string) {
-    const url = \`\${process.env.REVIEW_BASE_URL}/review/\${reviewId}\`;
-    const extUrl = \`\${process.env.REVIEW_BASE_URL}/admin/\${reviewId}/extend\`;
+    const url = `${process.env.REVIEW_BASE_URL}/review/${reviewId}`;
+    const extUrl = `${process.env.REVIEW_BASE_URL}/admin/${reviewId}/extend`;
     const msg = {
       from: process.env.SMTP_FROM,
       to,
       subject: 'Your review link is expiring soon',
-      text: \`Your review link will expire in 15 days. Visit: \${url} or extend it: \${extUrl}\`,
+      text: `Your review link will expire in 15 days. Visit: ${url} or extend it: ${extUrl}`,
     };
     await this.transporter.sendMail(msg);
   }

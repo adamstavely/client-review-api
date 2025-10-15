@@ -1,12 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { ElasticsearchService } from '../elasticsearch/elasticsearch.service';
 import { S3Service } from '../s3/s3.service';
 import { MailerService } from '../mailer/mailer.service';
+import { ReviewDocument } from '../types/review.interface';
 
 @Injectable()
 export class TasksService {
   constructor(
+    @Inject('ElasticsearchService')
     private readonly elastic: ElasticsearchService,
     private readonly s3: S3Service,
     private readonly mailer: MailerService,
@@ -23,7 +25,7 @@ export class TasksService {
       query: { bool: { must: [{ term: { expired: false } }, { range: { expiresAt: { lt: now } } }] } },
       size: 1000,
     });
-    for (const hit of expired.body.hits.hits) {
+    for (const hit of expired.hits.hits) {
       await this.elastic.updateDocument('review_links', hit._id, { expired: true });
     }
 
@@ -32,8 +34,8 @@ export class TasksService {
       query: { bool: { must: [{ term: { expired: true } }, { range: { expiresAt: { lt: day30 } } }] } },
       size: 1000,
     });
-    for (const hit of stale.body.hits.hits) {
-      const doc = hit._source;
+    for (const hit of stale.hits.hits) {
+      const doc = hit._source as ReviewDocument;
       for (const v of doc.versions || []) {
         await this.s3.deleteFile(v.s3Key);
       }
@@ -52,8 +54,8 @@ export class TasksService {
       },
       size: 1000,
     });
-    for (const hit of reminderCandidates.body.hits.hits) {
-      const doc = hit._source;
+    for (const hit of reminderCandidates.hits.hits) {
+      const doc = hit._source as ReviewDocument;
       if (process.env.NOTIFY_EMAIL) {
         await this.mailer.sendReminder(process.env.NOTIFY_EMAIL, doc.id);
       }
